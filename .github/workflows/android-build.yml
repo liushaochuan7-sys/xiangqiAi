@@ -1,4 +1,3 @@
-
 name: Android APK Build
 
 on:
@@ -13,31 +12,31 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Unzip source
+      - name: Install Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Extract project
         run: |
           unzip -o XiangqiAI-v2-source-with-build.zip -d source
 
-      - name: Inspect source files
+      - name: Build APK
         run: |
-          echo "===== Extracted files ====="
-          find source -maxdepth 5 -type f | head -200
+          cd source/XiangqiAI
+          gradle assembleDebug
 
-          echo "===== Gradle files ====="
-          find source -type f \( \
-            -name gradlew -o \
-            -name build.gradle -o \
-            -name build.gradle.kts -o \
-            -name settings.gradle -o \
-            -name settings.gradle.kts \
-          \)
-
-          echo "===== Check Gradle wrapper ====="
-          if find source -type f -name gradlew | grep -q .; then
-            echo "Found gradlew"
-          else
-            echo "ERROR: No gradlew found in ZIP"
-            exit 1
-          fi
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: XiangqiAI-APK
+          path: source/XiangqiAI/app/build/outputs/apk/debug/*.apk
