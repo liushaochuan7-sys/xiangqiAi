@@ -25,14 +25,24 @@ jobs:
         run: |
           unzip -o XiangqiAI-v2-source-with-build.zip -d source
 
-      - name: Find Gradle wrapper and build APK
+      - name: Find Gradle wrapper
         run: |
-          GRADLE_DIR=$(find source -name gradlew -type f | head -n 1 | xargs dirname)
-          if [ -z "$GRADLE_DIR" ]; then
-            echo "ERROR: Gradle wrapper gradlew not found"
-            find source -maxdepth 4 -type f
+          echo "Listing files:"
+          find source -maxdepth 6 -type f
+
+          GRADLE_WRAPPER=$(find source -name gradlew -type f -print -quit)
+
+          if [ -z "$GRADLE_WRAPPER" ]; then
+            echo "ERROR: gradlew not found"
             exit 1
           fi
+
+          GRADLE_DIR=$(dirname "$GRADLE_WRAPPER")
+          echo "Gradle directory: $GRADLE_DIR"
+          echo "GRADLE_DIR=$GRADLE_DIR" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
           cd "$GRADLE_DIR"
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -42,3 +52,4 @@ jobs:
         with:
           name: XiangqiAI-debug-apk
           path: source/**/build/outputs/apk/**/*.apk
+          if-no-files-found: error
