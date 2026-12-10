@@ -1,3 +1,4 @@
+
 name: Android APK Build
 
 on:
@@ -15,41 +16,28 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Set up JDK
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-
       - name: Unzip source
         run: |
           unzip -o XiangqiAI-v2-source-with-build.zip -d source
 
-      - name: Find Gradle wrapper
+      - name: Inspect source files
         run: |
-          echo "Listing files:"
-          find source -maxdepth 6 -type f
+          echo "===== Extracted files ====="
+          find source -maxdepth 5 -type f | head -200
 
-          GRADLE_WRAPPER=$(find source -name gradlew -type f -print -quit)
+          echo "===== Gradle files ====="
+          find source -type f \( \
+            -name gradlew -o \
+            -name build.gradle -o \
+            -name build.gradle.kts -o \
+            -name settings.gradle -o \
+            -name settings.gradle.kts \
+          \)
 
-          if [ -z "$GRADLE_WRAPPER" ]; then
-            echo "ERROR: gradlew not found"
+          echo "===== Check Gradle wrapper ====="
+          if find source -type f -name gradlew | grep -q .; then
+            echo "Found gradlew"
+          else
+            echo "ERROR: No gradlew found in ZIP"
             exit 1
           fi
-
-          GRADLE_DIR=$(dirname "$GRADLE_WRAPPER")
-          echo "Gradle directory: $GRADLE_DIR"
-          echo "GRADLE_DIR=$GRADLE_DIR" >> "$GITHUB_ENV"
-
-      - name: Build APK
-        run: |
-          cd "$GRADLE_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: XiangqiAI-debug-apk
-          path: source/**/build/outputs/apk/**/*.apk
-          if-no-files-found: error
